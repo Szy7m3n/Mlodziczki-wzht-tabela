@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terminarz i Tabela – Hokej na Trawie sezon halowy</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.4;
+    }
+    .container {
+      max-width: 1150px;
+      margin: 0 auto;
+      display: grid;
+      gap: 24px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      padding: 18px 22px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      background: #334155;
+      color: var(--text);
+      border: 1px solid #475569;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    button:hover { background: #475569; }
+    button.primary { border-color: #0284c7; background: #0369a1; color: #f0f9ff; }
+    button.primary:hover { background: #0284c7; }
+    button.danger { border-color: #7f1d1d; background: #451a1a; color: #fecaca; }
+    button.danger:hover { background: #7f1d1d; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      overflow-x: auto;
+    }
+    h2 {
+      margin: 0 0 14px 0;
+      font-size: 1.15rem;
+      color: var(--accent);
+    }
+    .table-note {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 10px;
+    }
+    table.standings {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 650px;
+    }
+    table.standings th, table.standings td {
+      padding: 10px 12px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    table.standings th {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    table.standings td.team-col, table.standings th.team-col {
+      text-align: left;
+      font-weight: 600;
+    }
+    table.standings tr:hover { background: var(--card-hover); }
+    table.standings tr.playoff-qual {
+      background: rgba(56, 189, 248, 0.07);
+    }
+    .pos-badge {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      line-height: 24px;
+      border-radius: 6px;
+      background: #334155;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .pos-1 { background: #ca8a04; color: #fff; }
+    .pos-2 { background: #64748b; color: #fff; }
+    .pos-3 { background: #9a3412; color: #fff; }
+    .pos-4 { background: #0369a1; color: #fff; }
+    .pts { font-weight: 800; color: var(--accent); font-size: 1.05rem; }
+    .pos-diff { color: var(--green); font-weight: 600; }
+    .neg-diff { color: var(--red); font-weight: 600; }
+
+    .round-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin: 26px 0 10px 0;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--accent);
+      color: var(--text);
+    }
+    .tournament {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .t-header {
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .t-title { font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+    .t-meta { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
+    .t-cost { font-size: 0.82rem; color: var(--muted); margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--border); }
+
+    .match-row {
+      display: grid;
+      grid-template-columns: 52px 68px 1fr 116px 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 6px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      font-size: 0.92rem;
+    }
+    .match-row:last-child { border-bottom: none; }
+    .m-nr, .m-time {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .team-home { text-align: right; font-weight: 600; }
+    .team-away { text-align: left; font-weight: 600; }
+    .score-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    input[type="number"] {
+      width: 44px;
+      padding: 5px 4px;
+      text-align: center;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    @media (max-width: 760px) {
+      .match-row {
+        grid-template-columns: 1fr;
+        text-align: center;
+        gap: 6px;
+        padding: 12px 6px;
+      }
+      .team-home, .team-away { text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Halowe Mistrzostwa Młodziczek WZHT – Sezon 2026/2027</h1>
+        <div class="subtitle">Wpisz wyniki meczów – tabela eliminacji oraz zestawienie Play-off (miejsca 1–4) aktualizują się automatycznie.</div>
+      </div>
+      <div class="actions">
+        <button onclick="resetToDefault()">Przywróć stan początkowy</button>
+        <button class="danger" onclick="clearAllScores()">Wyczyść wszystkie wyniki</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Tabela eliminacji (7 drużyn – każdy z każdym bez rewanżu)</h2>
+      <table class="standings">
+        <thead>
+          <tr>
+            <th>Poz.</th>
+            <th class="team-col">Drużyna</th>
+            <th>M</th>
+            <th>Z</th>
+            <th>R</th>
+            <th>P</th>
+            <th>Bramki</th>
+            <th>Bilans</th>
+            <th>Pkt</th>
+          </tr>
+        </thead>
+        <tbody id="standings-body"></tbody>
+      </table>
+      <div class="table-note">Miejsca 1–4 (podświetlone) awansują do turnieju finałowego rozgrywanego systemem Play-off.</div>
+    </section>
+
+    <section id="schedule-container"></section>
+  </div>
+
+  <script>
+    const TEAMS = [
+      "UKS SP 5 SWAREK SWARZĘDZ II",
+      "WKS GRUNWALD POZNAŃ",
+      "HK LIPNO STĘSZEW",
+      "AZS POLITECHNIKA POZNAŃSKA",
+      "UKS SP 5 SWAREK SWARZĘDZ I",
+      "KS AZS AWF POZNAŃ",
+      "KS STELLA GNIEZNO"
+    ];
+
+    const INITIAL_DATA = {
+      eliminations: [
+        {
+          id: "t1",
+          name: "I turniej – potwierdzony",
+          organizer: "KS Stella Gniezno",
+          date: "13.12.2026r. (niedziela)",
+          place: "Gniezno, hala GOSIR ul. Sportowa 5",
+          costNote: "Koszty organizacyjne pokrywają solidarnie KS Stella Gniezno / AZS Politechnika Poznańska.",
+          matches: [
+            { nr: "01", time: "09.00", home: "UKS SP 5 SWAREK SWARZĘDZ II", away: "KS AZS AWF POZNAŃ", h: "2", a: "0" },
+            { nr: "02", time: "09.40", home: "AZS POLITECHNIKA POZNAŃSKA", away: "UKS SP 5 SWAREK SWARZĘDZ I", h: "1", a: "0" },
+            { nr: "03", time: "10.20", home: "HK LIPNO STĘSZEW", away: "KS AZS AWF POZNAŃ", h: "2", a: "0" },
+            { nr: "04", time: "11.00", home: "WKS GRUNWALD POZNAŃ", away: "KS STELLA GNIEZNO", h: "6", a: "1" },
+            { nr: "05", time: "11.40", home: "HK LIPNO STĘSZEW", away: "AZS POLITECHNIKA POZNAŃSKA", h: "3", a: "1" },
+            { nr: "06", time: "12.20", home: "UKS SP 5 SWAREK SWARZĘDZ II", away: "KS STELLA GNIEZNO", h: "8", a: "0" },
+            { nr: "07", time: "13.00", home: "WKS GRUNWALD POZNAŃ", away: "UKS SP 5 SWAREK SWARZĘDZ I", h: "5", a: "1" }
+          ]
+        },
+        {
+          id: "t2",
+          name: "II turniej – do potwierdzenia",
+          organizer: "KS AZS AWF Poznań",
+          date: "23.01. lub 24.01.2027r.",
+          place: "do ustalenia",
+          costNote: "Koszty organizacyjne ponoszą solidarnie KS AZS AWF Poznań i WKS Grunwald Poznań.",
+          matches: [
+            { nr: "08", time: "00.00", home: "KS STELLA GNIEZNO", away: "UKS SP 5 SWAREK SWARZĘDZ I", h: "", a: "" },
+            { nr: "09", time: "00.00", home: "WKS GRUNWALD POZNAŃ", away: "HK LIPNO STĘSZEW", h: "", a: "" },
+            { nr: "10", time: "00.00", home: "UKS SP 5 SWAREK SWARZĘDZ II", away: "UKS SP 5 SWAREK SWARZĘDZ I", h: "", a: "" },
+            { nr: "11", time: "00.00", home: "KS AZS AWF POZNAŃ", away: "WKS GRUNWALD POZNAŃ", h: "", a: "" },
+            { nr: "12", time: "00.00", home: "UKS SP 5 SWAREK SWARZĘDZ II", away: "AZS POLITECHNIKA POZNAŃSKA", h: "", a: "" },
+            { nr: "13", time: "00.00", home: "KS STELLA GNIEZNO", away: "HK LIPNO STĘSZEW", h: "", a: "" },
+            { nr: "14", time: "00.00", home: "KS AZS AWF POZNAŃ", away: "AZS POLITECHNIKA POZNAŃSKA", h: "", a: "" }
+          ]
+        },
+        {
+          id: "t3",
+          name: "III turniej",
+          organizer: "UKS SP 5 Swarek Swarzędz",
+          date: "06 lub 07.02.2027r.",
+          place: "do ustalenia",
+          costNote: "Wszystkie koszty organizacyjne ponosi UKS SP 5 Swarek Swarzędz.",
+          matches: [
+            { nr: "15", time: "00.00", home: "UKS SP 5 SWAREK SWARZĘDZ II", away: "HK LIPNO STĘSZEW", h: "", a: "" },
+            { nr: "16", time: "00.00", home: "AZS POLITECHNIKA POZNAŃSKA", away: "WKS GRUNWALD POZNAŃ", h: "", a: "" },
+            { nr: "17", time: "00.00", home: "UKS SP 5 SWAREK SWARZĘDZ I", away: "HK LIPNO STĘSZEW", h: "", a: "" },
+            { nr: "18", time: "00.00", home: "KS AZS AWF POZNAŃ", away: "KS STELLA GNIEZNO", h: "", a: "" },
+            { nr: "19", time: "00.00", home: "UKS SP 5 SWAREK SWARZĘDZ II", away: "WKS GRUNWALD POZNAŃ", h: "", a: "" },
+            { nr: "20", time: "00.00", home: "AZS POLITECHNIKA POZNAŃSKA", away: "KS STELLA GNIEZNO", h: "", a: "" },
+            { nr: "21", time: "00.00", home: "UKS SP 5 SWAREK SWARZĘDZ I", away: "KS AZS AWF POZNAŃ", h: "", a: "" }
+          ]
+        }
+      ],
+      finals: {
+        name: "Turniej finałowy (Play-off) – do potwierdzenia",
+        organizer: "HK Lipno Stęszew / WZHT",
+        date: "06 lub 07.03.2027r.",
+        place: "miejsce do ustalenia",
+        costNote: "Koszty organizacyjne ponoszą HK Lipno Stęszew i WZHT. Zakończenie Mistrzostw, wręczenie medali i pucharów.",
+        matches: [
+          { nr: "F1", time: "00.00", label: "1. para półfinałowa (1m. – 4m.)", h: "", a: "" },
+          { nr: "F2", time: "00.00", label: "2. para półfinałowa (2m. – 3m.)", h: "", a: "" },
+          { nr: "F3", time: "00.00", label: "Mecz o 3. miejsce (przegrani F1 i F2)", h: "", a: "" },
+          { nr: "F4", time: "00.00", label: "Finał o Mistrzostwo (zwycięzcy F1 i F2)", h: "", a: "" }
+        ]
+      }
+    };
+
+    const STORAGE_KEY = "wzht_halowe_mlodziczek_2026_2027_v1";
+    let savedScores = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+    function getAllBaseMatches() {
+      const list = [];
+      INITIAL_DATA.eliminations.forEach(t => t.matches.forEach(m => list.push(m)));
+      INITIAL_DATA.finals.matches.forEach(m => list.push(m));
+      return list;
+    }
+
+    function getMatchScore(match) {
+      if (savedScores[match.nr]) return savedScores[match.nr];
+      return { h: match.h, a: match.a };
+    }
+
+    function computeStandings() {
+      const stats = {};
+      TEAMS.forEach(team => {
+        stats[team] = { name: team, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+      });
+
+      INITIAL_DATA.eliminations.forEach(t => {
+        t.matches.forEach(m => {
+          const sc = getMatchScore(m);
+          if (sc.h !== "" && sc.a !== "" && !isNaN(sc.h) && !isNaN(sc.a)) {
+            const hGoals = Number(sc.h);
+            const aGoals = Number(sc.a);
+
+            stats[m.home].played++;
+            stats[m.away].played++;
+            stats[m.home].gf += hGoals;
+            stats[m.home].ga += aGoals;
+            stats[m.away].gf += aGoals;
+            stats[m.away].ga += hGoals;
+
+            if (hGoals > aGoals) {
+              stats[m.home].w++;
+              stats[m.home].pts += 3;
+              stats[m.away].l++;
+            } else if (hGoals < aGoals) {
+              stats[m.away].w++;
+              stats[m.away].pts += 3;
+              stats[m.home].l++;
+            } else {
+              stats[m.home].d++;
+              stats[m.away].d++;
+              stats[m.home].pts += 1;
+              stats[m.away].pts += 1;
+            }
+          }
+        });
+      });
+
+      return Object.values(stats).sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        const diffA = a.gf - a.ga;
+        const diffB = b.gf - b.ga;
+        if (diffB !== diffA) return diffB - diffA;
+        if (b.gf !== a.gf) return b.gf - a.gf;
+        return a.name.localeCompare(b.name);
+      });
+    }
+
+    function getWinnerOrLoser(m, team1, team2, mode) {
+      const sc = getMatchScore(m);
+      if (sc.h === "" || sc.a === "" || isNaN(sc.h) || isNaN(sc.a)) {
+        return mode === "winner" ? `Zwycięzca (${team1} / ${team2})` : `Przegrany (${team1} / ${team2})`;
+      }
+      const h = Number(sc.h);
+      const a = Number(sc.a);
+      if (h > a) return mode === "winner" ? team1 : team2;
+      if (a > h) return mode === "winner" ? team2 : team1;
+      return mode === "winner" ? `Zwycięzca k. (${team1} / ${team2})` : `Przegrany k. (${team1} / ${team2})`;
+    }
+
+    function renderSchedule() {
+      const sortedTeams = computeStandings();
+      const m1 = sortedTeams[0] ? sortedTeams[0].name : "1. miejsce";
+      const m2 = sortedTeams[1] ? sortedTeams[1].name : "2. miejsce";
+      const m3 = sortedTeams[2] ? sortedTeams[2].name : "3. miejsce";
+      const m4 = sortedTeams[3] ? sortedTeams[3].name : "4. miejsce";
+
+      const container = document.getElementById("schedule-container");
+      container.innerHTML = "";
+
+      const elimHeader = document.createElement("div");
+      elimHeader.className = "round-title";
+      elimHeader.textContent = "ELIMINACJE (3 turnieje – 21 spotkań)";
+      container.appendChild(elimHeader);
+
+      INITIAL_DATA.eliminations.forEach(t => {
+        const tDiv = document.createElement("div");
+        tDiv.className = "tournament";
+        tDiv.innerHTML = `
+          <div class="t-header">
+            <div class="t-title">${t.name} – organizator: ${t.organizer}</div>
+            <div class="t-meta">Data: ${t.date} | Miejsce: ${t.place}</div>
+          </div>
+        `;
+
+        t.matches.forEach(m => {
+          const sc = getMatchScore(m);
+          const row = document.createElement("div");
+          row.className = "match-row";
+          row.innerHTML = `
+            <div class="m-nr">nr ${m.nr}</div>
+            <div class="m-time">g.${m.time}</div>
+            <div class="team-home">${m.home}</div>
+            <div class="score-box">
+              <input type="number" min="0" value="${sc.h}" data-nr="${m.nr}" data-side="h" />
+              <span>-</span>
+              <input type="number" min="0" value="${sc.a}" data-nr="${m.nr}" data-side="a" />
+            </div>
+            <div class="team-away">${m.away}</div>
+          `;
+          tDiv.appendChild(row);
+        });
+
+        const note = document.createElement("div");
+        note.className = "t-cost";
+        note.textContent = t.costNote;
+        tDiv.appendChild(note);
+
+        container.appendChild(tDiv);
+      });
+
+      const finHeader = document.createElement("div");
+      finHeader.className = "round-title";
+      finHeader.textContent = "TURNIEJ FINAŁOWY (PLAY-OFF)";
+      container.appendChild(finHeader);
+
+      const f1Match = INITIAL_DATA.finals.matches[0];
+      const f2Match = INITIAL_DATA.finals.matches[1];
+
+      const dynamicFinalPairs = [
+        { ...f1Match, home: `1m. ${m1}`, away: `4m. ${m4}` },
+        { ...f2Match, home: `2m. ${m2}`, away: `3m. ${m3}` },
+        {
+          ...INITIAL_DATA.finals.matches[2],
+          home: getWinnerOrLoser(f1Match, m1, m4, "loser"),
+          away: getWinnerOrLoser(f2Match, m2, m3, "loser")
+        },
+        {
+          ...INITIAL_DATA.finals.matches[3],
+          home: getWinnerOrLoser(f1Match, m1, m4, "winner"),
+          away: getWinnerOrLoser(f2Match, m2, m3, "winner")
+        }
+      ];
+
+      const fDiv = document.createElement("div");
+      fDiv.className = "tournament";
+      fDiv.innerHTML = `
+        <div class="t-header">
+          <div class="t-title">${INITIAL_DATA.finals.name} – organizator: ${INITIAL_DATA.finals.organizer}</div>
+          <div class="t-meta">Data: ${INITIAL_DATA.finals.date} | Miejsce: ${INITIAL_DATA.finals.place}</div>
+        </div>
+      `;
+
+      dynamicFinalPairs.forEach(m => {
+        const sc = getMatchScore(m);
+        const row = document.createElement("div");
+        row.className = "match-row";
+        row.innerHTML = `
+          <div class="m-nr">${m.nr}</div>
+          <div class="m-time">g.${m.time}</div>
+          <div class="team-home">${m.home}</div>
+          <div class="score-box">
+            <input type="number" min="0" value="${sc.h}" data-nr="${m.nr}" data-side="h" />
+            <span>-</span>
+            <input type="number" min="0" value="${sc.a}" data-nr="${m.nr}" data-side="a" />
+          </div>
+          <div class="team-away">${m.away}</div>
+        `;
+        fDiv.appendChild(row);
+      });
+
+      const fNote = document.createElement("div");
+      fNote.className = "t-cost";
+      fNote.textContent = INITIAL_DATA.finals.costNote;
+      fDiv.appendChild(fNote);
+
+      container.appendChild(fDiv);
+
+      document.querySelectorAll('input[type="number"]').forEach(inp => {
+        inp.addEventListener("input", onScoreChange);
+      });
+    }
+
+    function onScoreChange(e) {
+      const nr = e.target.dataset.nr;
+      const side = e.target.dataset.side;
+      const val = e.target.value;
+
+      const baseMatch = getAllBaseMatches().find(m => m.nr === nr);
+      if (!savedScores[nr] && baseMatch) {
+        savedScores[nr] = { h: baseMatch.h, a: baseMatch.a };
+      }
+      if (!savedScores[nr]) savedScores[nr] = { h: "", a: "" };
+      savedScores[nr][side] = val === "" ? "" : parseInt(val, 10);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedScores));
+      updateAll();
+    }
+
+    function updateStandingsTable() {
+      const sorted = computeStandings();
+      const tbody = document.getElementById("standings-body");
+      tbody.innerHTML = "";
+
+      sorted.forEach((team, idx) => {
+        const diff = team.gf - team.ga;
+        const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+        const diffClass = diff > 0 ? "pos-diff" : diff < 0 ? "neg-diff" : "";
+        const posClass = idx === 0 ? "pos-1" : idx === 1 ? "pos-2" : idx === 2 ? "pos-3" : idx === 3 ? "pos-4" : "";
+        const qualClass = idx < 4 ? "playoff-qual" : "";
+
+        const tr = document.createElement("tr");
+        if (qualClass) tr.className = qualClass;
+        tr.innerHTML = `
+          <td><span class="pos-badge ${posClass}">${idx + 1}</span></td>
+          <td class="team-col">${team.name}</td>
+          <td>${team.played}</td>
+          <td>${team.w}</td>
+          <td>${team.d}</td>
+          <td>${team.l}</td>
+          <td>${team.gf}-${team.ga}</td>
+          <td class="${diffClass}">${diffStr}</td>
+          <td class="pts">${team.pts}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateAll() {
+      updateStandingsTable();
+      renderSchedule();
+    }
+
+    function copyInitialData() {
+      const updated = {
+        ...INITIAL_DATA,
+        eliminations: INITIAL_DATA.eliminations.map(t => ({
+          ...t,
+          matches: t.matches.map(m => {
+            const sc = getMatchScore(m);
+            return { ...m, h: sc.h, a: sc.a };
+          })
+        })),
+        finals: {
+          ...INITIAL_DATA.finals,
+          matches: INITIAL_DATA.finals.matches.map(m => {
+            const sc = getMatchScore(m);
+            return { ...m, h: sc.h, a: sc.a };
+          })
+        }
+      };
+      const snippet = `const INITIAL_DATA = ${JSON.stringify(updated, null, 2)};`;
+      navigator.clipboard.writeText(snippet).then(() => {
+        alert("Skopiowano zaktualizowany blok INITIAL_DATA do schowka.");
+      });
+    }
+
+    function resetToDefault() {
+      localStorage.removeItem(STORAGE_KEY);
+      savedScores = {};
+      updateAll();
+    }
+
+    function clearAllScores() {
+      savedScores = {};
+      getAllBaseMatches().forEach(m => {
+        savedScores[m.nr] = { h: "", a: "" };
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedScores));
+      updateAll();
+    }
+
+    updateAll();
+  </script>
+</body>
+</html>
