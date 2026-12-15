@@ -32,11 +32,6 @@
       gap: 24px;
     }
     header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
       background: var(--card);
       padding: 18px 22px;
       border-radius: 12px;
@@ -44,20 +39,6 @@
     }
     h1 { margin: 0; font-size: 1.35rem; }
     .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-    button {
-      background: #334155;
-      color: var(--text);
-      border: 1px solid #475569;
-      padding: 8px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.85rem;
-    }
-    button:hover { background: #475569; }
-    button.danger { border-color: #7f1d1d; background: #451a1a; color: #fecaca; }
-    button.danger:hover { background: #7f1d1d; }
 
     .card {
       background: var(--card);
@@ -134,10 +115,10 @@
 
     .match-row {
       display: grid;
-      grid-template-columns: 52px 58px 34px 1fr 110px 1fr;
+      grid-template-columns: 52px 58px 34px 1fr 96px 1fr;
       align-items: center;
       gap: 8px;
-      padding: 8px 6px;
+      padding: 9px 6px;
       border-bottom: 1px solid rgba(51, 65, 85, 0.5);
       font-size: 0.92rem;
     }
@@ -156,26 +137,19 @@
     }
     .team-home { text-align: right; font-weight: 600; }
     .team-away { text-align: left; font-weight: 600; }
-    .score-box {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-    }
-    input[type="number"] {
-      width: 44px;
-      padding: 5px 4px;
+    .score-pill {
       text-align: center;
       background: #0f172a;
-      border: 1px solid #475569;
+      border: 1px solid var(--border);
       border-radius: 6px;
+      padding: 4px 8px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
       color: var(--text);
-      font-weight: 700;
-      font-size: 0.95rem;
     }
-    input[type="number"]:focus {
-      outline: none;
-      border-color: var(--accent);
+    .score-pill.empty {
+      color: var(--muted);
+      font-weight: 600;
     }
     @media (max-width: 760px) {
       .match-row {
@@ -185,6 +159,7 @@
         padding: 12px 6px;
       }
       .team-home, .team-away { text-align: center; }
+      .score-pill { justify-self: center; min-width: 72px; }
     }
   </style>
 </head>
@@ -193,11 +168,7 @@
     <header>
       <div>
         <h1>Rozgrywki Ligowe – Tabela i Terminarz (Dwumecz)</h1>
-        <div class="subtitle">Wpisz wyniki meczów poniżej – tabela aktualizuje się i zapisuje automatycznie.</div>
-      </div>
-      <div class="actions">
-        <button onclick="resetToDefault()">Przywróć wyniki jesieni</button>
-        <button class="danger" onclick="clearAllScores()">Wyczyść wszystkie wyniki</button>
+        <div class="subtitle">Oficjalna tabela i terminarz – wyniki aktualizowane w kodzie rozgrywek.</div>
       </div>
     </header>
 
@@ -234,6 +205,7 @@
       "KS AZS AWF POZNAŃ"
     ];
 
+    // Tutaj wpisujesz wyniki: np. h: 3, a: 1 (dla nierozegranych zostawiasz "")
     const INITIAL_DATA = [
       {
         round: "RUNDA JESIENNA",
@@ -317,14 +289,8 @@
       }
     ];
 
-    const STORAGE_KEY = "hokej_terminarz_wyniki_v1";
-    let savedScores = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-
-    function getMatchScore(match) {
-      if (savedScores[match.nr]) {
-        return savedScores[match.nr];
-      }
-      return { h: match.h, a: match.a };
+    function hasValidScore(m) {
+      return m.h !== "" && m.a !== "" && m.h !== null && m.a !== null && !isNaN(Number(m.h)) && !isNaN(Number(m.a));
     }
 
     function renderSchedule() {
@@ -348,7 +314,8 @@
           `;
 
           t.matches.forEach(m => {
-            const sc = getMatchScore(m);
+            const played = hasValidScore(m);
+            const scoreLabel = played ? `${Number(m.h)} - ${Number(m.a)}` : "-";
             const row = document.createElement("div");
             row.className = "match-row";
             row.innerHTML = `
@@ -356,11 +323,7 @@
               <div class="m-time">g.${m.time}</div>
               <div class="m-pitch">${m.pitch}</div>
               <div class="team-home">${m.home}</div>
-              <div class="score-box">
-                <input type="number" min="0" value="${sc.h}" data-nr="${m.nr}" data-side="h" />
-                <span>-</span>
-                <input type="number" min="0" value="${sc.a}" data-nr="${m.nr}" data-side="a" />
-              </div>
+              <div class="score-pill ${played ? "" : "empty"}">${scoreLabel}</div>
               <div class="team-away">${m.away}</div>
             `;
             tDiv.appendChild(row);
@@ -369,28 +332,6 @@
           container.appendChild(tDiv);
         });
       });
-
-      document.querySelectorAll('input[type="number"]').forEach(inp => {
-        inp.addEventListener("input", onScoreChange);
-      });
-    }
-
-    function onScoreChange(e) {
-      const nr = e.target.dataset.nr;
-      const side = e.target.dataset.side;
-      const val = e.target.value;
-
-      let baseMatch = null;
-      INITIAL_DATA.forEach(r => r.tournaments.forEach(t => t.matches.forEach(m => {
-        if (m.nr === nr) baseMatch = m;
-      })));
-
-      if (!savedScores[nr]) {
-        savedScores[nr] = { h: baseMatch.h, a: baseMatch.a };
-      }
-      savedScores[nr][side] = val === "" ? "" : parseInt(val, 10);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedScores));
-      updateStandings();
     }
 
     function updateStandings() {
@@ -402,10 +343,9 @@
       INITIAL_DATA.forEach(r => {
         r.tournaments.forEach(t => {
           t.matches.forEach(m => {
-            const sc = getMatchScore(m);
-            if (sc.h !== "" && sc.a !== "" && !isNaN(sc.h) && !isNaN(sc.a)) {
-              const hGoals = Number(sc.h);
-              const aGoals = Number(sc.a);
+            if (hasValidScore(m)) {
+              const hGoals = Number(m.h);
+              const aGoals = Number(m.a);
 
               stats[m.home].played++;
               stats[m.away].played++;
@@ -465,23 +405,6 @@
         `;
         tbody.appendChild(tr);
       });
-    }
-
-    function resetToDefault() {
-      localStorage.removeItem(STORAGE_KEY);
-      savedScores = {};
-      renderSchedule();
-      updateStandings();
-    }
-
-    function clearAllScores() {
-      savedScores = {};
-      INITIAL_DATA.forEach(r => r.tournaments.forEach(t => t.matches.forEach(m => {
-        savedScores[m.nr] = { h: "", a: "" };
-      })));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedScores));
-      renderSchedule();
-      updateStandings();
     }
 
     renderSchedule();
